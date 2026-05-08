@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jump Game IX — Interactive Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: #2a2f42;
+    --border2: #374060;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --teal: #14b8a6;
+    --pink: #ec4899;
+    --code-bg: #0a0c10;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    border: 1px solid #4338ca;
+    color: var(--accent2);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 700;
+    background: linear-gradient(135deg, #e8eaf0 0%, #818cf8 50%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .hero p {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Section headers */
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 12px;
+  }
+  .section-heading {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .section-desc {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  /* Array Display */
+  .array-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .arr-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .arr-val {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--border2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background: var(--surface2);
+    cursor: pointer;
+    position: relative;
+    overflow: visible;
+  }
+  .arr-val.highlight-green {
+    border-color: var(--green);
+    background: rgba(34,197,94,0.12);
+    color: var(--green);
+    box-shadow: 0 0 20px rgba(34,197,94,0.3);
+    transform: translateY(-6px) scale(1.08);
+  }
+  .arr-val.highlight-amber {
+    border-color: var(--amber);
+    background: rgba(245,158,11,0.12);
+    color: var(--amber);
+    box-shadow: 0 0 20px rgba(245,158,11,0.3);
+  }
+  .arr-val.highlight-accent {
+    border-color: var(--accent2);
+    background: rgba(129,140,248,0.15);
+    color: var(--accent2);
+    box-shadow: 0 0 20px rgba(99,102,241,0.3);
+    transform: translateY(-4px);
+  }
+  .arr-val.highlight-teal {
+    border-color: var(--teal);
+    background: rgba(20,184,166,0.12);
+    color: var(--teal);
+    box-shadow: 0 0 20px rgba(20,184,166,0.25);
+  }
+  .arr-val.highlight-pink {
+    border-color: var(--pink);
+    background: rgba(236,72,153,0.12);
+    color: var(--pink);
+    box-shadow: 0 0 20px rgba(236,72,153,0.25);
+  }
+  .arr-idx {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .arr-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  /* Jump arrows SVG */
+  .jump-svg-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin: 8px 0;
+  }
+  .jump-svg-wrapper svg {
+    min-width: 100%;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+    align-items: center;
+  }
+  .btn {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--border2); border-color: var(--accent); }
+  .btn.primary {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    border-color: transparent;
+    color: white;
+  }
+  .btn.primary:hover { opacity: 0.85; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .input-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 200px;
+  }
+  .input-group label {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .input-group input {
+    flex: 1;
+    padding: 8px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    outline: none;
+  }
+  .input-group input:focus { border-color: var(--accent); }
+
+  /* Speed slider */
+  .speed-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .speed-group label { font-size: 12px; color: var(--muted); }
+  .speed-group input[type=range] {
+    width: 80px;
+    accent-color: var(--accent);
+  }
+
+  /* Step log */
+  .step-log {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    min-height: 80px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .log-entry { padding: 2px 0; }
+  .log-entry.step { color: var(--accent2); }
+  .log-entry.info { color: var(--muted); }
+  .log-entry.success { color: var(--green); }
+  .log-entry.warn { color: var(--amber); }
+  .log-entry.header { color: var(--text); font-weight: 600; margin-top: 4px; }
+
+  /* Approach tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    flex: 1;
+    min-width: 100px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border2);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Complexity badge */
+  .complexity-bar {
+    display: flex;
+    gap: 16px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+  }
+  .cx-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .cx-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .cx-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .cx-val.good { color: var(--green); }
+  .cx-val.ok { color: var(--amber); }
+  .cx-val.bad { color: var(--red); }
+
+  /* Greedy visual */
+  .greedy-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    margin: 16px 0;
+  }
+  .greedy-table th {
+    text-align: left;
+    padding: 8px 12px;
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .greedy-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.3s;
+  }
+  .greedy-table tr.row-active td {
+    background: rgba(99,102,241,0.1);
+    border-color: rgba(99,102,241,0.3);
+  }
+  .greedy-table tr.row-merge td { background: rgba(34,197,94,0.08); }
+
+  /* Connection lines */
+  .connection-line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-width: 2;
+    transition: all 0.4s;
+  }
+
+  /* Progress tracker */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .progress-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--border2);
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .progress-dot.done { background: var(--green); }
+  .progress-dot.active { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+
+  /* Answer display */
+  .answer-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .ans-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .ans-val {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    color: var(--muted);
+    transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .ans-val.revealed {
+    background: rgba(34,197,94,0.12);
+    border-color: var(--green);
+    color: var(--green);
+    box-shadow: 0 0 16px rgba(34,197,94,0.25);
+  }
+
+  /* Info tooltip */
+  .info-box {
+    background: rgba(99,102,241,0.08);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--accent2);
+    margin: 12px 0;
+    line-height: 1.6;
+  }
+
+  /* Comparison table */
+  .cmp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .cmp-table th {
+    padding: 12px 16px;
+    text-align: left;
+    background: var(--surface2);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .cmp-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table td:first-child { font-weight: 600; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+  .badge-green { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .badge-amber { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-red { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+
+  @media(max-width:600px) {
+    .arr-val { width: 42px; height: 42px; font-size: 16px; }
+    .controls { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">LeetCode #3660 · Medium</div>
+  <h1>Jump Game IX</h1>
+  <p>Interactive step-by-step visualizer for all three solution approaches — Brute Force DFS, Union-Find DSU, and Optimal Greedy.</p>
+</div>
+
+<div class="container">
+
+  <!-- Problem Setup -->
+  <div class="card">
+    <div class="section-title">Problem Setup</div>
+    <div class="section-heading">Build Your Input</div>
+    <div class="section-desc">Enter a comma-separated array, then explore the jump rules and solutions below.</div>
+
+    <div class="controls">
+      <div class="input-group">
+        <label>nums =</label>
+        <input type="text" id="numsInput" value="2,3,1,5,4" placeholder="e.g. 2,3,1,5,4">
+      </div>
+      <button class="btn primary" onclick="parseAndRender()">▶ Load Array</button>
+      <button class="btn" onclick="setExample([2,3,1])">Ex1: [2,3,1]</button>
+      <button class="btn" onclick="setExample([3,1,4,1,5,9,2,6])">Ex2: [3,1,4,1,5,9,2,6]</button>
+    </div>
+
+    <!-- Array Visualization -->
+    <div id="arrayDisplay" class="array-row"></div>
+
+    <div class="info-box" id="jumpRuleBox">
+      ℹ️ <strong>Jump rules:</strong>
+      From index <code>i</code>, jump <strong>forward</strong> to <code>j &gt; i</code> if <code>nums[j] &lt; nums[i]</code>,
+      or <strong>backward</strong> to <code>j &lt; i</code> if <code>nums[j] &gt; nums[i]</code>.
+    </div>
+
+    <!-- Jump Graph SVG -->
+    <div style="margin-top: 8px;">
+      <div class="section-title" style="margin-bottom:8px;">Jump Graph</div>
+      <div class="jump-svg-wrapper">
+        <svg id="jumpSvg" height="90"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approach Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('brute', this)">🔴 Brute Force DFS</button>
+    <button class="tab" onclick="switchTab('dsu', this)">🟡 DSU / Union Find</button>
+    <button class="tab" onclick="switchTab('greedy', this)">🟢 Optimal Greedy</button>
+    <button class="tab" onclick="switchTab('compare', this)">📊 Compare</button>
+  </div>
+
+  <!-- === BRUTE FORCE TAB === -->
+  <div id="tab-brute" class="tab-content active">
+    <div class="card">
+      <div class="section-title">Approach 1</div>
+      <div class="section-heading">Brute Force DFS</div>
+      <div class="section-desc">For every index, launch a full DFS to find all reachable values. Simple, but runs in O(n²).</div>
+
+      <div class="complexity-bar">
+        <div class="cx-item"><div class="cx-label">Time</div><div class="cx-val bad">O(n²)</div></div>
+        <div class="cx-item"><div class="cx-label">Space</div><div class="cx-val ok">O(n)</div></div>
+        <div class="cx-item"><div class="cx-label">Verdict</div><div class="cx-val bad">TLE risk</div></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="dfsStart" onclick="startDFS()">▶ Start DFS</button>
+        <button class="btn" id="dfsNext" onclick="stepDFS()" disabled>Next Step →</button>
+        <button class="btn" id="dfsFast" onclick="fastDFS()" disabled>⚡ Run Fast</button>
+        <div class="speed-group">
+          <label>Speed</label>
+          <input type="range" id="dfsSpeed" min="100" max="1200" value="600" step="100">
+        </div>
+        <button class="btn" onclick="resetDFS()">↺ Reset</button>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">DFS Progress</div>
+        <div id="dfsProgress"></div>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Current Traversal</div>
+        <div id="dfsArrayView" class="array-row"></div>
+      </div>
+
+      <div class="step-log" id="dfsLog">
+        <div class="log-entry info">Click "Start DFS" to begin step-by-step traversal...</div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Result Array</div>
+        <div id="dfsAnswer" class="answer-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === DSU TAB === -->
+  <div id="tab-dsu" class="tab-content">
+    <div class="card">
+      <div class="section-title">Approach 2</div>
+      <div class="section-heading">DSU / Union Find</div>
+      <div class="section-desc">Sort indices by value. Activate them one by one, unioning with active neighbors. Shared max propagates through components.</div>
+
+      <div class="complexity-bar">
+        <div class="cx-item"><div class="cx-label">Time</div><div class="cx-val ok">O(n log n)</div></div>
+        <div class="cx-item"><div class="cx-label">Space</div><div class="cx-val ok">O(n)</div></div>
+        <div class="cx-item"><div class="cx-label">Verdict</div><div class="cx-val ok">Efficient</div></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="dsuStart" onclick="startDSU()">▶ Start DSU</button>
+        <button class="btn" id="dsuNext" onclick="stepDSU()" disabled>Next Step →</button>
+        <button class="btn" id="dsuFast" onclick="fastDSU()" disabled>⚡ Run Fast</button>
+        <div class="speed-group">
+          <label>Speed</label>
+          <input type="range" id="dsuSpeed" min="100" max="1200" value="700" step="100">
+        </div>
+        <button class="btn" onclick="resetDSU()">↺ Reset</button>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Processing Order (sorted by value)</div>
+        <div id="dsuOrderView" class="array-row"></div>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Component Status</div>
+        <div id="dsuComponentView"></div>
+      </div>
+
+      <div class="step-log" id="dsuLog">
+        <div class="log-entry info">Click "Start DSU" to begin Union-Find visualization...</div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Result Array</div>
+        <div id="dsuAnswer" class="answer-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === GREEDY TAB === -->
+  <div id="tab-greedy" class="tab-content">
+    <div class="card">
+      <div class="section-title">Approach 3 — Optimal</div>
+      <div class="section-heading">Prefix Max + Suffix Min Greedy</div>
+      <div class="section-desc">
+        If <code>prefixMax[i] &gt; suffixMin[i+1]</code>, then a cross-boundary jump exists — the right segment's answer extends left. No graph needed!
+      </div>
+
+      <div class="complexity-bar">
+        <div class="cx-item"><div class="cx-label">Time</div><div class="cx-val good">O(n)</div></div>
+        <div class="cx-item"><div class="cx-label">Space</div><div class="cx-val good">O(n)</div></div>
+        <div class="cx-item"><div class="cx-label">Verdict</div><div class="cx-val good">Optimal!</div></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="greedyStart" onclick="startGreedy()">▶ Animate</button>
+        <button class="btn" id="greedyNext" onclick="stepGreedy()" disabled>Next Step →</button>
+        <button class="btn" id="greedyFast" onclick="fastGreedy()" disabled>⚡ Run Fast</button>
+        <div class="speed-group">
+          <label>Speed</label>
+          <input type="range" id="greedySpeed" min="100" max="1200" value="600" step="100">
+        </div>
+        <button class="btn" onclick="resetGreedy()">↺ Reset</button>
+      </div>
+
+      <div style="margin: 16px 0;">
+        <div class="progress-row"><div class="progress-dot" id="gpDot1"></div><span id="gpLabel1" style="font-size:13px; color:var(--muted);">Step 1: Build prefix maximum array</span></div>
+        <div class="progress-row"><div class="progress-dot" id="gpDot2"></div><span id="gpLabel2" style="font-size:13px; color:var(--muted);">Step 2: Build suffix minimum array</span></div>
+        <div class="progress-row"><div class="progress-dot" id="gpDot3"></div><span id="gpLabel3" style="font-size:13px; color:var(--muted);">Step 3: Traverse right→left to merge/assign</span></div>
+        <div class="progress-row"><div class="progress-dot" id="gpDot4"></div><span id="gpLabel4" style="font-size:13px; color:var(--muted);">Step 4: Result revealed!</span></div>
+      </div>
+
+      <div id="greedyTableWrapper" style="overflow-x:auto; margin: 12px 0;">
+        <table class="greedy-table" id="greedyTable">
+          <thead>
+            <tr>
+              <th>Index i</th>
+              <th>nums[i]</th>
+              <th>prefix_max[i]</th>
+              <th>suffix_min[i]</th>
+              <th>Condition</th>
+              <th>res[i]</th>
+            </tr>
+          </thead>
+          <tbody id="greedyTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="step-log" id="greedyLog">
+        <div class="log-entry info">Click "Animate" to watch the greedy algorithm work step-by-step...</div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Result Array</div>
+        <div id="greedyAnswer" class="answer-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === COMPARE TAB === -->
+  <div id="tab-compare" class="tab-content">
+    <div class="card">
+      <div class="section-title">Complexity Analysis</div>
+      <div class="section-heading">All Approaches Side-by-Side</div>
+      <div class="section-desc">Understanding when to use which approach and why the greedy works without any graph construction.</div>
+
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>Approach</th>
+            <th>Time</th>
+            <th>Space</th>
+            <th>Key Idea</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>🔴 Brute Force DFS</td>
+            <td><span class="badge badge-red">O(n²)</span></td>
+            <td><span class="badge badge-amber">O(n)</span></td>
+            <td>Explore all paths from each node</td>
+            <td><span class="badge badge-red">TLE (n≤100k)</span></td>
+          </tr>
+          <tr>
+            <td>🟡 DSU / Union Find</td>
+            <td><span class="badge badge-amber">O(n log n)</span></td>
+            <td><span class="badge badge-amber">O(n)</span></td>
+            <td>Sort + union adjacent active indices</td>
+            <td><span class="badge badge-amber">Accepted</span></td>
+          </tr>
+          <tr>
+            <td>🟢 Optimal Greedy</td>
+            <td><span class="badge badge-green">O(n)</span></td>
+            <td><span class="badge badge-green">O(n)</span></td>
+            <td>prefix_max > suffix_min → connected</td>
+            <td><span class="badge badge-green">Optimal ✓</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top: 28px;">
+        <div class="section-title" style="margin-bottom:12px;">Why The Greedy Works</div>
+        <div style="font-size:14px; color:var(--muted); line-height:1.9;">
+          <p style="margin-bottom:12px;">
+            The key insight: if <code style="color:var(--accent2); background:var(--surface2); padding:2px 6px; border-radius:4px;">prefix_max[i] &gt; suffix_min[i+1]</code>, there must exist some index <code>a ≤ i</code> with a large value, and some index <code>b &gt; i</code> with a small value.
+          </p>
+          <p style="margin-bottom:12px;">
+            Since <code>nums[a] &gt; nums[b]</code>, we can jump <strong style="color:var(--text);">forward</strong> from <code>a</code> to <code>b</code>, connecting both sides into one reachable segment.
+          </p>
+          <p>
+            Therefore, the maximum reachable value from any index in the left side equals the maximum reachable value from the right side — which is already computed as <code>res[i+1]</code>.
+            We propagate it leftward in a single O(n) pass. No DFS, no BFS, no graph at all.
+          </p>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px;">
+        <div class="section-title" style="margin-bottom:12px;">Live Comparison</div>
+        <div style="font-size:13px; color:var(--muted); margin-bottom: 12px;">Run all three on current input and compare outputs:</div>
+        <button class="btn primary" onclick="runAll()">▶ Run All Three Approaches</button>
+        <div id="compareResults" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// GLOBAL STATE
+// ============================================================
+let nums = [2, 3, 1, 5, 4];
+let n = nums.length;
+
+// DFS state
+let dfsSteps = [];
+let dfsStepIdx = 0;
+let dfsFastInterval = null;
+
+// DSU state
+let dsuSteps = [];
+let dsuStepIdx = 0;
+let dsuFastInterval = null;
+
+// Greedy state
+let greedySteps = [];
+let greedyStepIdx = 0;
+let greedyFastInterval = null;
+
+// ============================================================
+// PARSING & RENDERING
+// ============================================================
+function setExample(arr) {
+  document.getElementById('numsInput').value = arr.join(',');
+  parseAndRender();
+}
+
+function parseAndRender() {
+  const raw = document.getElementById('numsInput').value;
+  const parsed = raw.split(',').map(s => parseInt(s.trim())).filter(x => !isNaN(x));
+  if (parsed.length < 2) { alert('Please enter at least 2 numbers.'); return; }
+  if (parsed.length > 14) { alert('For visualization, please use at most 14 elements.'); return; }
+  nums = parsed;
+  n = nums.length;
+  renderArray();
+  renderJumpSvg();
+  resetDFS(); resetDSU(); resetGreedy();
+}
+
+function renderArray() {
+  const el = document.getElementById('arrayDisplay');
+  el.innerHTML = '';
+  nums.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'arr-cell';
+    cell.innerHTML = `
+      <div class="arr-val" id="main-cell-${i}">${v}</div>
+      <div class="arr-idx">[${i}]</div>
+    `;
+    el.appendChild(cell);
+  });
+}
+
+function renderJumpSvg() {
+  const cellW = 64;
+  const startX = 28;
+  const svgWidth = Math.max(600, startX + n * cellW + 20);
+  const svg = document.getElementById('jumpSvg');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('viewBox', `0 0 ${svgWidth} 90`);
+
+  let html = '';
+  // Forward jumps (arcs above)
+  let forwardArcs = '';
+  let backwardArcs = '';
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (nums[j] < nums[i]) {
+        const x1 = startX + i * cellW + 24;
+        const x2 = startX + j * cellW + 24;
+        const mid = (x1 + x2) / 2;
+        const h = 20 + (j - i) * 4;
+        forwardArcs += `<path d="M${x1},45 Q${mid},${45 - h} ${x2},45" fill="none" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5" marker-end="url(#sarrow)"/>`;
+      }
+    }
+    for (let j = i - 1; j >= 0; j--) {
+      if (nums[j] > nums[i]) {
+        const x1 = startX + i * cellW + 24;
+        const x2 = startX + j * cellW + 24;
+        const mid = (x1 + x2) / 2;
+        const h = 18 + (i - j) * 3;
+        backwardArcs += `<path d="M${x1},46 Q${mid},${46 + h} ${x2},46" fill="none" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.4" marker-end="url(#sarrow)"/>`;
+      }
+    }
+  }
+
+  // Cells
+  let cells = '';
+  for (let i = 0; i < n; i++) {
+    const cx = startX + i * cellW + 24;
+    cells += `<circle cx="${cx}" cy="45" r="14" fill="#1c2030" stroke="#374060" stroke-width="1.5"/>
+              <text x="${cx}" y="50" text-anchor="middle" fill="#e8eaf0" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">${nums[i]}</text>
+              <text x="${cx}" y="72" text-anchor="middle" fill="#6b7280" font-family="JetBrains Mono,monospace" font-size="10">[${i}]</text>`;
+  }
+
+  svg.innerHTML = `
+    <defs>
+      <marker id="sarrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <text x="4" y="30" fill="#6366f1" font-size="9" font-family="Space Grotesk,sans-serif" opacity="0.8">▲ forward</text>
+    <text x="4" y="72" fill="#14b8a6" font-size="9" font-family="Space Grotesk,sans-serif" opacity="0.8">▼ backward</text>
+    ${forwardArcs}
+    ${backwardArcs}
+    ${cells}
+  `;
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ============================================================
+// DFS LOGIC
+// ============================================================
+function buildDFSSteps() {
+  const steps = [];
+  const answer = new Array(n).fill(0);
+
+  for (let start = 0; start < n; start++) {
+    const vis = new Array(n).fill(false);
+    let maxi = nums[start];
+    steps.push({ type: 'start_node', node: start, msg: `Starting DFS from index ${start} (value=${nums[start]})` });
+
+    function dfs(node, depth) {
+      vis[node] = true;
+      if (nums[node] > maxi) maxi = nums[node];
+      steps.push({ type: 'visit', node, maxi, start, depth, msg: `  Visiting index ${node} (val=${nums[node]}), current max=${maxi}` });
+
+      for (let j = node + 1; j < n; j++) {
+        if (nums[j] < nums[node] && !vis[j]) {
+          steps.push({ type: 'jump', from: node, to: j, direction: 'fwd', msg: `    → Jump forward ${node}→${j} (${nums[j]}<${nums[node]})` });
+          dfs(j, depth + 1);
+        }
+      }
+      for (let j = node - 1; j >= 0; j--) {
+        if (nums[j] > nums[node] && !vis[j]) {
+          steps.push({ type: 'jump', from: node, to: j, direction: 'bwd', msg: `    ← Jump backward ${node}→${j} (${nums[j]}>${nums[node]})` });
+          dfs(j, depth + 1);
+        }
+      }
+    }
+
+    dfs(start, 0);
+    answer[start] = maxi;
+    steps.push({ type: 'done_node', node: start, maxi, answer: [...answer], msg: `✓ ans[${start}] = ${maxi}` });
+  }
+  return steps;
+}
+
+function initDFSDisplay() {
+  const el = document.getElementById('dfsArrayView');
+  el.innerHTML = '';
+  nums.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'arr-cell';
+    cell.innerHTML = `<div class="arr-val" id="dfs-cell-${i}">${v}</div><div class="arr-idx">[${i}]</div>`;
+    el.appendChild(cell);
+  });
+
+  const ans = document.getElementById('dfsAnswer');
+  ans.innerHTML = '';
+  nums.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'ans-cell';
+    cell.innerHTML = `<div class="ans-val" id="dfs-ans-${i}">?</div><div class="arr-idx">[${i}]</div>`;
+    ans.appendChild(cell);
+  });
+
+  const prog = document.getElementById('dfsProgress');
+  prog.innerHTML = '';
+  nums.forEach((v, i) => {
+    const row = document.createElement('div');
+    row.className = 'progress-row';
+    row.innerHTML = `<div class="progress-dot" id="dprog-${i}"></div><span style="font-size:12px; color:var(--muted);">Index ${i}: waiting...</span>`;
+    prog.appendChild(row);
+  });
+}
+
+function startDFS() {
+  dfsSteps = buildDFSSteps();
+  dfsStepIdx = 0;
+  initDFSDisplay();
+  document.getElementById('dfsLog').innerHTML = '';
+  document.getElementById('dfsNext').disabled = false;
+  document.getElementById('dfsFast').disabled = false;
+  document.getElementById('dfsStart').disabled = true;
+  applyDFSStep();
+}
+
+function resetDFS() {
+  if (dfsFastInterval) { clearInterval(dfsFastInterval); dfsFastInterval = null; }
+  dfsSteps = []; dfsStepIdx = 0;
+  document.getElementById('dfsStart').disabled = false;
+  document.getElementById('dfsNext').disabled = true;
+  document.getElementById('dfsFast').disabled = true;
+  document.getElementById('dfsLog').innerHTML = '<div class="log-entry info">Click "Start DFS" to begin step-by-step traversal...</div>';
+  document.getElementById('dfsArrayView').innerHTML = '';
+  document.getElementById('dfsAnswer').innerHTML = '';
+  document.getElementById('dfsProgress').innerHTML = '';
+}
+
+function applyDFSStep() {
+  if (dfsStepIdx >= dfsSteps.length) {
+    addLog('dfsLog', 'success', '✅ DFS complete for all indices!');
+    document.getElementById('dfsNext').disabled = true;
+    document.getElementById('dfsFast').disabled = true;
+    if (dfsFastInterval) { clearInterval(dfsFastInterval); dfsFastInterval = null; }
+    return;
+  }
+  const step = dfsSteps[dfsStepIdx++];
+
+  // Reset cells
+  nums.forEach((_, i) => {
+    const c = document.getElementById(`dfs-cell-${i}`);
+    if (c) c.className = 'arr-val';
+  });
+
+  addLog('dfsLog', step.type === 'start_node' ? 'header' :
+    step.type === 'visit' ? 'step' :
+    step.type === 'done_node' ? 'success' : 'info', step.msg);
+
+  if (step.type === 'start_node') {
+    const c = document.getElementById(`dfs-cell-${step.node}`);
+    if (c) c.className = 'arr-val highlight-accent';
+    const prog = document.getElementById(`dprog-${step.node}`);
+    if (prog) { prog.classList.add('active'); prog.parentElement.querySelector('span').textContent = `Index ${step.node}: exploring...`; prog.parentElement.querySelector('span').style.color = 'var(--accent2)'; }
+  } else if (step.type === 'visit') {
+    const c = document.getElementById(`dfs-cell-${step.node}`);
+    if (c) c.className = 'arr-val highlight-green';
+    const startC = document.getElementById(`dfs-cell-${step.start}`);
+    if (startC && step.start !== step.node) startC.className = 'arr-val highlight-accent';
+  } else if (step.type === 'jump') {
+    const cf = document.getElementById(`dfs-cell-${step.from}`);
+    const ct = document.getElementById(`dfs-cell-${step.to}`);
+    if (cf) cf.className = 'arr-val highlight-amber';
+    if (ct) ct.className = step.direction === 'fwd' ? 'arr-val highlight-teal' : 'arr-val highlight-pink';
+  } else if (step.type === 'done_node') {
+    const prog = document.getElementById(`dprog-${step.node}`);
+    if (prog) {
+      prog.classList.remove('active'); prog.classList.add('done');
+      prog.parentElement.querySelector('span').textContent = `Index ${step.node}: ans = ${step.maxi}`;
+      prog.parentElement.querySelector('span').style.color = 'var(--green)';
+    }
+    const a = document.getElementById(`dfs-ans-${step.node}`);
+    if (a) { a.textContent = step.maxi; a.className = 'ans-val revealed'; }
+  }
+}
+
+function stepDFS() { applyDFSStep(); }
+
+function fastDFS() {
+  if (dfsFastInterval) { clearInterval(dfsFastInterval); dfsFastInterval = null; return; }
+  const speed = parseInt(document.getElementById('dfsSpeed').value);
+  dfsFastInterval = setInterval(() => {
+    if (dfsStepIdx >= dfsSteps.length) { clearInterval(dfsFastInterval); dfsFastInterval = null; return; }
+    applyDFSStep();
+  }, Math.max(50, 1300 - speed));
+}
+
+// ============================================================
+// DSU LOGIC
+// ============================================================
+function buildDSUSteps() {
+  const steps = [];
+  const parent = Array.from({length: n}, (_, i) => i);
+  const sz = new Array(n).fill(1);
+  const mx = [...nums];
+
+  function find(x) {
+    while (parent[x] !== x) x = parent[x] = parent[parent[x]];
+    return x;
+  }
+  function unite(a, b) {
+    a = find(a); b = find(b);
+    if (a === b) return false;
+    if (sz[a] < sz[b]) [a, b] = [b, a];
+    parent[b] = a;
+    sz[a] += sz[b];
+    mx[a] = Math.max(mx[a], mx[b]);
+    return true;
+  }
+
+  const order = nums.map((v, i) => ({v, i})).sort((a, b) => a.v - b.v);
+  const active = new Array(n).fill(false);
+  const answer = new Array(n).fill(0);
+
+  steps.push({ type: 'info', order: order.map(o => o.i), msg: `Sort by value: ${order.map(o => `[${o.i}]=${o.v}`).join(' → ')}` });
+
+  for (const {v, i} of order) {
+    active[i] = true;
+    steps.push({ type: 'activate', idx: i, val: v, active: [...active], parent: [...parent], mx: [...mx], msg: `Activate index ${i} (value=${v})` });
+
+    if (i > 0 && active[i - 1]) {
+      const merged = unite(i, i - 1);
+      if (merged) {
+        steps.push({ type: 'union', a: i, b: i - 1, parent: [...parent], mx: [...mx], msg: `  Union(${i}, ${i-1}) → max=${mx[find(i)]}` });
+      }
+    }
+    if (i + 1 < n && active[i + 1]) {
+      const merged = unite(i, i + 1);
+      if (merged) {
+        steps.push({ type: 'union', a: i, b: i + 1, parent: [...parent], mx: [...mx], msg: `  Union(${i}, ${i+1}) → max=${mx[find(i)]}` });
+      }
+    }
+  }
+
+  for (let i = 0; i < n; i++) answer[i] = mx[find(i)];
+  steps.push({ type: 'final', answer, msg: `Final answer: [${answer.join(', ')}]` });
+  return steps;
+}
+
+function initDSUDisplay() {
+  const ans = document.getElementById('dsuAnswer');
+  ans.innerHTML = '';
+  nums.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'ans-cell';
+    cell.innerHTML = `<div class="ans-val" id="dsu-ans-${i}">?</div><div class="arr-idx">[${i}]</div>`;
+    ans.appendChild(cell);
+  });
+}
+
+function startDSU() {
+  dsuSteps = buildDSUSteps();
+  dsuStepIdx = 0;
+  initDSUDisplay();
+  document.getElementById('dsuLog').innerHTML = '';
+  document.getElementById('dsuNext').disabled = false;
+  document.getElementById('dsuFast').disabled = false;
+  document.getElementById('dsuStart').disabled = true;
+  renderDSUOrder([]);
+  applyDSUStep();
+}
+
+function resetDSU() {
+  if (dsuFastInterval) { clearInterval(dsuFastInterval); dsuFastInterval = null; }
+  dsuSteps = []; dsuStepIdx = 0;
+  document.getElementById('dsuStart').disabled = false;
+  document.getElementById('dsuNext').disabled = true;
+  document.getElementById('dsuFast').disabled = true;
+  document.getElementById('dsuLog').innerHTML = '<div class="log-entry info">Click "Start DSU" to begin Union-Find visualization...</div>';
+  document.getElementById('dsuOrderView').innerHTML = '';
+  document.getElementById('dsuComponentView').innerHTML = '';
+  document.getElementById('dsuAnswer').innerHTML = '';
+}
+
+function renderDSUOrder(activeSet) {
+  const el = document.getElementById('dsuOrderView');
+  el.innerHTML = '';
+  const order = nums.map((v, i) => ({v, i})).sort((a, b) => a.v - b.v);
+  order.forEach(({v, i}) => {
+    const cell = document.createElement('div');
+    cell.className = 'arr-cell';
+    const cls = activeSet.includes(i) ? 'arr-val highlight-green' : 'arr-val';
+    cell.innerHTML = `<div class="${cls}" id="dsu-ord-${i}">${v}</div><div class="arr-idx">[${i}]</div>`;
+    el.appendChild(cell);
+  });
+}
+
+function renderDSUComponents(parent, mx, active) {
+  const el = document.getElementById('dsuComponentView');
+  const find = (x) => { while (parent[x] !== x) x = parent[x]; return x; };
+  const groups = {};
+  for (let i = 0; i < n; i++) {
+    if (!active[i]) continue;
+    const root = find(i);
+    if (!groups[root]) groups[root] = { members: [], max: mx[root] };
+    groups[root].members.push(i);
+  }
+  let html = '<div style="display:flex; gap:10px; flex-wrap:wrap;">';
+  for (const root in groups) {
+    const g = groups[root];
+    html += `<div style="background:var(--surface2); border:1px solid var(--border2); border-radius:10px; padding:10px 14px;">
+      <div style="font-size:10px; color:var(--muted); margin-bottom:6px; letter-spacing:1px;">COMPONENT · max=${g.max}</div>
+      <div style="display:flex; gap:6px;">
+        ${g.members.map(m => `<div style="width:36px;height:36px;border-radius:8px;background:rgba(99,102,241,0.15);border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--accent2);">${nums[m]}</div>`).join('')}
+      </div>
+    </div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function applyDSUStep() {
+  if (dsuStepIdx >= dsuSteps.length) {
+    addLog('dsuLog', 'success', '✅ DSU complete!');
+    document.getElementById('dsuNext').disabled = true;
+    document.getElementById('dsuFast').disabled = true;
+    if (dsuFastInterval) { clearInterval(dsuFastInterval); dsuFastInterval = null; }
+    return;
+  }
+  const step = dsuSteps[dsuStepIdx++];
+  addLog('dsuLog', step.type === 'info' ? 'header' : step.type === 'final' ? 'success' : step.type === 'union' ? 'success' : 'step', step.msg);
+
+  if (step.type === 'info') {
+    renderDSUOrder([]);
+  } else if (step.type === 'activate') {
+    const activeIdxs = step.active.map((a, i) => a ? i : -1).filter(x => x >= 0);
+    renderDSUOrder(activeIdxs);
+    renderDSUComponents(step.parent, step.mx, step.active);
+  } else if (step.type === 'union') {
+    const activeArr = new Array(n).fill(false);
+    step.parent.forEach((p, i) => { activeArr[i] = true; });
+    renderDSUComponents(step.parent, step.mx, activeArr);
+  } else if (step.type === 'final') {
+    step.answer.forEach((v, i) => {
+      const el = document.getElementById(`dsu-ans-${i}`);
+      if (el) { el.textContent = v; el.className = 'ans-val revealed'; }
+    });
+  }
+}
+
+function stepDSU() { applyDSUStep(); }
+
+function fastDSU() {
+  if (dsuFastInterval) { clearInterval(dsuFastInterval); dsuFastInterval = null; return; }
+  const speed = parseInt(document.getElementById('dsuSpeed').value);
+  dsuFastInterval = setInterval(() => {
+    if (dsuStepIdx >= dsuSteps.length) { clearInterval(dsuFastInterval); dsuFastInterval = null; return; }
+    applyDSUStep();
+  }, Math.max(80, 1300 - speed));
+}
+
+// ============================================================
+// GREEDY LOGIC
+// ============================================================
+function buildGreedySteps() {
+  const steps = [];
+  const pre = new Array(n);
+  const suf = new Array(n);
+  const res = new Array(n);
+
+  pre[0] = nums[0];
+  steps.push({ phase: 'pre', idx: 0, pre: [...pre], msg: `pre[0] = nums[0] = ${nums[0]}` });
+  for (let i = 1; i < n; i++) {
+    pre[i] = Math.max(pre[i - 1], nums[i]);
+    steps.push({ phase: 'pre', idx: i, pre: [...pre], msg: `pre[${i}] = max(pre[${i-1}]=${pre[i-1]}, nums[${i}]=${nums[i]}) = ${pre[i]}` });
+  }
+
+  suf[n - 1] = nums[n - 1];
+  steps.push({ phase: 'suf', idx: n - 1, suf: [...suf], msg: `suf[${n-1}] = nums[${n-1}] = ${nums[n-1]}` });
+  for (let i = n - 2; i >= 0; i--) {
+    suf[i] = Math.min(suf[i + 1], nums[i]);
+    steps.push({ phase: 'suf', idx: i, suf: [...suf], msg: `suf[${i}] = min(suf[${i+1}]=${suf[i+1]}, nums[${i}]=${nums[i]}) = ${suf[i]}` });
+  }
+
+  res[n - 1] = pre[n - 1];
+  steps.push({ phase: 'res', idx: n - 1, res: [...res], merged: false, msg: `res[${n-1}] = pre[${n-1}] = ${pre[n-1]} (last index)` });
+  for (let i = n - 2; i >= 0; i--) {
+    const cond = pre[i] > suf[i + 1];
+    if (cond) {
+      res[i] = res[i + 1];
+      steps.push({ phase: 'res', idx: i, res: [...res], merged: true, msg: `pre[${i}]=${pre[i]} > suf[${i+1}]=${suf[i+1]} → MERGE: res[${i}] = res[${i+1}] = ${res[i]}` });
+    } else {
+      res[i] = pre[i];
+      steps.push({ phase: 'res', idx: i, res: [...res], merged: false, msg: `pre[${i}]=${pre[i]} ≤ suf[${i+1}]=${suf[i+1]} → NEW SEGMENT: res[${i}] = pre[${i}] = ${pre[i]}` });
+    }
+  }
+
+  steps.push({ phase: 'done', res: [...res], pre: [...pre], suf: [...suf], msg: `Done! Result: [${res.join(', ')}]` });
+  return { steps, pre, suf };
+}
+
+function initGreedyTable() {
+  const tbody = document.getElementById('greedyTbody');
+  tbody.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const tr = document.createElement('tr');
+    tr.id = `grow-${i}`;
+    tr.innerHTML = `<td>${i}</td><td>${nums[i]}</td><td id="gpre-${i}" style="color:var(--muted)">—</td><td id="gsuf-${i}" style="color:var(--muted)">—</td><td id="gcond-${i}" style="color:var(--muted)">—</td><td id="gres-${i}" style="color:var(--muted)">—</td>`;
+    tbody.appendChild(tr);
+  }
+
+  const ans = document.getElementById('greedyAnswer');
+  ans.innerHTML = '';
+  nums.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'ans-cell';
+    cell.innerHTML = `<div class="ans-val" id="greedy-ans-${i}">?</div><div class="arr-idx">[${i}]</div>`;
+    ans.appendChild(cell);
+  });
+}
+
+let greedyPreFull, greedySufFull;
+
+function startGreedy() {
+  const built = buildGreedySteps();
+  greedySteps = built.steps;
+  greedyPreFull = built.pre;
+  greedySufFull = built.suf;
+  greedyStepIdx = 0;
+  initGreedyTable();
+  document.getElementById('greedyLog').innerHTML = '';
+  document.getElementById('greedyNext').disabled = false;
+  document.getElementById('greedyFast').disabled = false;
+  document.getElementById('greedyStart').disabled = true;
+  // Reset progress dots
+  ['1','2','3','4'].forEach(d => {
+    const dot = document.getElementById(`gpDot${d}`);
+    dot.classList.remove('active','done');
+  });
+  applyGreedyStep();
+}
+
+function resetGreedy() {
+  if (greedyFastInterval) { clearInterval(greedyFastInterval); greedyFastInterval = null; }
+  greedySteps = []; greedyStepIdx = 0;
+  document.getElementById('greedyStart').disabled = false;
+  document.getElementById('greedyNext').disabled = true;
+  document.getElementById('greedyFast').disabled = true;
+  document.getElementById('greedyLog').innerHTML = '<div class="log-entry info">Click "Animate" to watch the greedy algorithm work step-by-step...</div>';
+  document.getElementById('greedyTbody').innerHTML = '';
+  document.getElementById('greedyAnswer').innerHTML = '';
+  ['1','2','3','4'].forEach(d => {
+    const dot = document.getElementById(`gpDot${d}`);
+    if (dot) dot.classList.remove('active','done');
+  });
+}
+
+function applyGreedyStep() {
+  if (greedyStepIdx >= greedySteps.length) {
+    addLog('greedyLog', 'success', '✅ Greedy complete!');
+    document.getElementById('greedyNext').disabled = true;
+    document.getElementById('greedyFast').disabled = true;
+    if (greedyFastInterval) { clearInterval(greedyFastInterval); greedyFastInterval = null; }
+    return;
+  }
+  const step = greedySteps[greedyStepIdx++];
+  addLog('greedyLog', step.phase === 'done' ? 'success' : step.merged ? 'success' : 'step', step.msg);
+
+  if (step.phase === 'pre') {
+    setProgressDot(1, 'active');
+    const el = document.getElementById(`gpre-${step.idx}`);
+    if (el) { el.textContent = step.pre[step.idx]; el.style.color = 'var(--accent2)'; }
+    document.getElementById(`grow-${step.idx}`).className = 'row-active';
+  } else if (step.phase === 'suf') {
+    setProgressDot(1, 'done'); setProgressDot(2, 'active');
+    const el = document.getElementById(`gsuf-${step.idx}`);
+    if (el) { el.textContent = step.suf[step.idx]; el.style.color = 'var(--teal)'; }
+    document.getElementById(`grow-${step.idx}`).className = 'row-active';
+  } else if (step.phase === 'res') {
+    setProgressDot(2, 'done'); setProgressDot(3, 'active');
+    const row = document.getElementById(`grow-${step.idx}`);
+    row.className = step.merged ? 'row-merge' : 'row-active';
+    const cond = document.getElementById(`gcond-${step.idx}`);
+    if (cond) {
+      cond.textContent = step.merged ? `${greedyPreFull[step.idx]} > ${greedySufFull[step.idx+1] ?? '—'}` : `${greedyPreFull[step.idx]} ≤ ${greedySufFull[step.idx+1] ?? '—'}`;
+      cond.style.color = step.merged ? 'var(--green)' : 'var(--amber)';
+    }
+    const resEl = document.getElementById(`gres-${step.idx}`);
+    if (resEl) { resEl.textContent = step.res[step.idx]; resEl.style.color = 'var(--text)'; }
+  } else if (step.phase === 'done') {
+    setProgressDot(3, 'done'); setProgressDot(4, 'done');
+    step.res.forEach((v, i) => {
+      const el = document.getElementById(`greedy-ans-${i}`);
+      if (el) { el.textContent = v; el.className = 'ans-val revealed'; }
+    });
+  }
+}
+
+function setProgressDot(n, state) {
+  const dot = document.getElementById(`gpDot${n}`);
+  if (!dot) return;
+  dot.classList.remove('active','done');
+  if (state) dot.classList.add(state);
+  const label = document.getElementById(`gpLabel${n}`);
+  if (label) label.style.color = state === 'done' ? 'var(--green)' : state === 'active' ? 'var(--accent2)' : 'var(--muted)';
+}
+
+function stepGreedy() { applyGreedyStep(); }
+
+function fastGreedy() {
+  if (greedyFastInterval) { clearInterval(greedyFastInterval); greedyFastInterval = null; return; }
+  const speed = parseInt(document.getElementById('greedySpeed').value);
+  greedyFastInterval = setInterval(() => {
+    if (greedyStepIdx >= greedySteps.length) { clearInterval(greedyFastInterval); greedyFastInterval = null; return; }
+    applyGreedyStep();
+  }, Math.max(60, 1300 - speed));
+}
+
+// ============================================================
+// RUN ALL (compare)
+// ============================================================
+function runAll() {
+  // DFS
+  const dfsAns = new Array(n).fill(0);
+  for (let s = 0; s < n; s++) {
+    const vis = new Array(n).fill(false);
+    let maxi = nums[s];
+    function dfs(node) {
+      vis[node] = true;
+      if (nums[node] > maxi) maxi = nums[node];
+      for (let j = node+1; j < n; j++) if (nums[j]<nums[node]&&!vis[j]) dfs(j);
+      for (let j = node-1; j >= 0; j--) if (nums[j]>nums[node]&&!vis[j]) dfs(j);
+    }
+    dfs(s); dfsAns[s] = maxi;
+  }
+
+  // DSU
+  const parent = Array.from({length:n},(_,i)=>i);
+  const sz = new Array(n).fill(1);
+  const mx = [...nums];
+  const find = (x) => { while (parent[x]!==x) x=parent[x]=parent[parent[x]]; return x; };
+  const unite = (a,b) => { a=find(a);b=find(b);if(a===b)return;if(sz[a]<sz[b])[a,b]=[b,a];parent[b]=a;sz[a]+=sz[b];mx[a]=Math.max(mx[a],mx[b]); };
+  const order = nums.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);
+  const active = new Array(n).fill(false);
+  for (const {i} of order) { active[i]=true; if(i>0&&active[i-1])unite(i,i-1); if(i+1<n&&active[i+1])unite(i,i+1); }
+  const dsuAns = Array.from({length:n},(_,i)=>mx[find(i)]);
+
+  // Greedy
+  const pre = new Array(n), suf = new Array(n), res = new Array(n);
+  pre[0]=nums[0]; for(let i=1;i<n;i++) pre[i]=Math.max(pre[i-1],nums[i]);
+  suf[n-1]=nums[n-1]; for(let i=n-2;i>=0;i--) suf[i]=Math.min(suf[i+1],nums[i]);
+  res[n-1]=pre[n-1]; for(let i=n-2;i>=0;i--) res[i]=pre[i]>suf[i+1]?res[i+1]:pre[i];
+
+  const match = JSON.stringify(dfsAns)===JSON.stringify(dsuAns)&&JSON.stringify(dsuAns)===JSON.stringify(res);
+
+  document.getElementById('compareResults').innerHTML = `
+    <div style="display:grid; gap:12px;">
+      ${[['🔴 Brute Force DFS',dfsAns,'badge-red'],['🟡 DSU / Union Find',dsuAns,'badge-amber'],['🟢 Optimal Greedy',res,'badge-green']].map(([name,arr,cls])=>`
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <span style="font-size:14px;font-weight:600;">${name}</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${arr.map((v,i)=>`<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+              <div style="width:42px;height:42px;border-radius:8px;background:rgba(34,197,94,0.12);border:1px solid var(--green);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--green);">${v}</div>
+              <div style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;">[${i}]</div>
+            </div>`).join('')}
+          </div>
+        </div>
+      `).join('')}
+      <div style="background:${match?'rgba(34,197,94,0.08)':'rgba(239,68,68,0.08)'};border:1px solid ${match?'var(--green)':'var(--red)'};border-radius:10px;padding:14px 18px;font-size:14px;font-weight:600;color:${match?'var(--green)':'var(--red)'};">
+        ${match ? '✅ All three approaches produce the same result!' : '⚠️ Results differ — check implementation.'}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// UTILITY
+// ============================================================
+function addLog(logId, type, msg) {
+  const el = document.getElementById(logId);
+  const div = document.createElement('div');
+  div.className = `log-entry ${type}`;
+  div.textContent = msg;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+parseAndRender();
+</script>
+</body>
+</html>
